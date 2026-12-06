@@ -1,0 +1,19 @@
+# Вставьте этот блок в plugins/MirageItemUpgrade/config.yml вместо одноимённых разделов
+# resource-pack и enzymes, затем выполните /o reload all и /upgrade reload
+
+enzymes:
+  item: "oraxen:mirage_enzyme"
+  glow: false
+
+resource-pack:
+  enabled: true
+  icons:
+    filler: "oraxen:mirage_filler"
+    upgrade:
+      confirm: "oraxen:mirage_confirm"
+      close: "oraxen:mirage_close"
+    list:
+      close: "oraxen:mirage_close"
+
+animation:
+  enabled: false

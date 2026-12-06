@@ -18,24 +18,76 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public final class UpgradeService {
 
+    private record Plan(UpgradeOutcome.Rejected rejection, UpgradeRecipe recipe, List<Integer> extras, double chance) {
+
+        static Plan rejected(UpgradeOutcome.Rejected rejection) {
+            return new Plan(rejection, null, List.of(), 0);
+        }
+    }
+
     private final RecipeRepository recipes;
     private final EconomyService economy;
     private final EnzymeService enzymes;
+    private final PermissionBonus permissionBonus;
 
-    public UpgradeService(RecipeRepository recipes, EconomyService economy, EnzymeService enzymes) {
+    public UpgradeService(RecipeRepository recipes, EconomyService economy, EnzymeService enzymes,
+                          PermissionBonus permissionBonus) {
         this.recipes = recipes;
         this.economy = economy;
         this.enzymes = enzymes;
+        this.permissionBonus = permissionBonus;
+    }
+
+    public double permissionBonus(Player player) {
+        return permissionBonus.of(player);
+    }
+
+    public Optional<UpgradeOutcome.Rejected> check(Player player, Inventory inventory, MenuLayout layout) {
+        return Optional.ofNullable(plan(player, inventory, layout).rejection());
     }
 
     public UpgradeOutcome attempt(Player player, Inventory inventory, MenuLayout layout) {
+        Plan plan = plan(player, inventory, layout);
+        if (plan.rejection() != null) {
+            return plan.rejection();
+        }
+        UpgradeRecipe recipe = plan.recipe();
+        double coins = recipe.chargedCoins();
+        int enzymeCost = recipe.chargedEnzymes();
+
+        enzymes.take(player, enzymeCost);
+        if (coins > 0 && !economy.withdraw(player, coins)) {
+            enzymes.give(player, enzymeCost);
+            return reject("upgrade.payment-failed");
+        }
+
+        boolean success = ThreadLocalRandom.current().nextDouble(100.0) < plan.chance();
+        for (int slot : plan.extras()) {
+            consumeOne(inventory, slot);
+        }
+        if (success) {
+            consumeOne(inventory, layout.itemSlot());
+            ItemStack result = recipe.result();
+            player.getInventory().addItem(result.clone())
+                    .values()
+                    .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
+            return new UpgradeOutcome.Success(recipe, result, plan.chance());
+        }
+        boolean lost = recipe.loseOnFail();
+        if (lost) {
+            consumeOne(inventory, layout.itemSlot());
+        }
+        return new UpgradeOutcome.Failure(recipe, lost, plan.chance());
+    }
+
+    private Plan plan(Player player, Inventory inventory, MenuLayout layout) {
         ItemStack main = inventory.getItem(layout.itemSlot());
         if (ItemMatcher.isEmpty(main)) {
-            return reject("upgrade.no-item");
+            return Plan.rejected(reject("upgrade.no-item"));
         }
         Optional<UpgradeRecipe> found = recipes.find(main);
         if (found.isEmpty()) {
-            return reject("upgrade.no-recipe");
+            return Plan.rejected(reject("upgrade.no-recipe"));
         }
         UpgradeRecipe recipe = found.get();
 
@@ -46,60 +98,37 @@ public final class UpgradeService {
                 continue;
             }
             if (!ItemMatcher.same(extra, main)) {
-                return reject("upgrade.extra-mismatch");
+                return Plan.rejected(reject("upgrade.extra-mismatch"));
             }
             usedExtras.add(slot);
         }
 
-        double coins = recipe.coins();
-        int enzymeCost = recipe.enzymes();
+        double coins = recipe.chargedCoins();
+        int enzymeCost = recipe.chargedEnzymes();
         if (coins > 0) {
             if (!economy.available()) {
-                return reject("upgrade.no-economy");
+                return Plan.rejected(reject("upgrade.no-economy"));
             }
             if (!economy.has(player, coins)) {
-                return new UpgradeOutcome.Rejected("upgrade.not-enough-coins",
-                        Placeholder.unparsed("need", economy.format(coins)));
+                return Plan.rejected(new UpgradeOutcome.Rejected("upgrade.not-enough-coins",
+                        Placeholder.unparsed("need", economy.format(coins))));
             }
         }
         int owned = enzymes.count(player);
         if (enzymeCost > 0 && owned < enzymeCost) {
-            return new UpgradeOutcome.Rejected("upgrade.not-enough-enzymes", TagResolver.resolver(
+            return Plan.rejected(new UpgradeOutcome.Rejected("upgrade.not-enough-enzymes", TagResolver.resolver(
                     Placeholder.unparsed("need", String.valueOf(enzymeCost)),
-                    Placeholder.unparsed("have", String.valueOf(owned))));
+                    Placeholder.unparsed("have", String.valueOf(owned)))));
         }
-
-        enzymes.take(player, enzymeCost);
-        if (coins > 0 && !economy.withdraw(player, coins)) {
-            enzymes.give(player, enzymeCost);
-            return reject("upgrade.payment-failed");
-        }
-
-        double chance = recipe.successChance(usedExtras.size());
-        boolean success = ThreadLocalRandom.current().nextDouble(100.0) < chance;
-        for (int slot : usedExtras) {
-            consumeOne(inventory, slot);
-        }
-        if (success) {
-            consumeOne(inventory, layout.itemSlot());
-            ItemStack result = recipe.result();
-            player.getInventory().addItem(result.clone())
-                    .values()
-                    .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
-            return new UpgradeOutcome.Success(recipe, result, chance);
-        }
-        boolean lost = recipe.loseOnFail();
-        if (lost) {
-            consumeOne(inventory, layout.itemSlot());
-        }
-        return new UpgradeOutcome.Failure(recipe, lost, chance);
+        double chance = recipe.successChance(usedExtras.size(), permissionBonus.of(player));
+        return new Plan(null, recipe, usedExtras, chance);
     }
 
     public static TagResolver chanceResolver(double chance) {
         return Placeholder.unparsed("chance", Numbers.plain(chance));
     }
 
-    private static UpgradeOutcome reject(String key) {
+    private static UpgradeOutcome.Rejected reject(String key) {
         return new UpgradeOutcome.Rejected(key, TagResolver.empty());
     }
 

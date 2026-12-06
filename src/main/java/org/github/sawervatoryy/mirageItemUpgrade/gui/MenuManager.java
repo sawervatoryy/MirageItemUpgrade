@@ -7,7 +7,13 @@ import org.github.sawervatoryy.mirageItemUpgrade.model.RecipeDraft;
 import org.github.sawervatoryy.mirageItemUpgrade.repository.RecipeRepository;
 import org.github.sawervatoryy.mirageItemUpgrade.service.EconomyService;
 import org.github.sawervatoryy.mirageItemUpgrade.service.UpgradeService;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.List;
 
 public final class MenuManager {
 
@@ -16,14 +22,16 @@ public final class MenuManager {
     private final RecipeRepository recipes;
     private final UpgradeService upgrades;
     private final EconomyService economy;
+    private final Icons icons;
 
     public MenuManager(MirageItemUpgrade plugin, Lang lang, RecipeRepository recipes, UpgradeService upgrades,
-                       EconomyService economy) {
+                       EconomyService economy, Icons icons) {
         this.plugin = plugin;
         this.lang = lang;
         this.recipes = recipes;
         this.upgrades = upgrades;
         this.economy = economy;
+        this.icons = icons;
     }
 
     public MirageItemUpgrade plugin() {
@@ -48,6 +56,19 @@ public final class MenuManager {
 
     public EconomyService economy() {
         return economy;
+    }
+
+    public Icons icons() {
+        return icons;
+    }
+
+    public ItemStack icon(String key, Material fallback, Component name, List<Component> lore) {
+        return GuiItems.of(icons.icon(key, fallback), name, lore);
+    }
+
+    public Component title(Player player, String key, TagResolver... resolvers) {
+        String effective = settings().resourcePack().enabled() ? key + "-pack" : key;
+        return lang.get(player, effective, resolvers);
     }
 
     public void openUpgrade(Player player) {

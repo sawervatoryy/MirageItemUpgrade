@@ -7,7 +7,7 @@ description: Улучшение предметов за монетки и фер
 authors: [sawervatoryy, ivivvl]
 website: https://discord.gg/ttBpCuWUW2
 depend: [Vault]
-softdepend: [Essentials, PlaceholderAPI]
+softdepend: [Essentials, PlaceholderAPI, Oraxen]
 permissions:
   mirageitemupgrade.use:
     description: Доступ к меню улучшений

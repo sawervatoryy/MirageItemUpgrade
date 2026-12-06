@@ -1,0 +1,32 @@
+mirage_filler:
+  displayname: " "
+  material: PAPER
+  Pack:
+    generate_model: true
+    parent_model: "item/generated"
+    textures:
+      - mirageitemupgrade/filler
+mirage_confirm:
+  displayname: "Улучшить"
+  material: PAPER
+  Pack:
+    generate_model: true
+    parent_model: "item/generated"
+    textures:
+      - mirageitemupgrade/confirm
+mirage_close:
+  displayname: "Закрыть"
+  material: PAPER
+  Pack:
+    generate_model: true
+    parent_model: "item/generated"
+    textures:
+      - mirageitemupgrade/close
+mirage_enzyme:
+  displayname: "Фермент улучшения"
+  material: PAPER
+  Pack:
+    generate_model: true
+    parent_model: "item/generated"
+    textures:
+      - mirageitemupgrade/enzyme

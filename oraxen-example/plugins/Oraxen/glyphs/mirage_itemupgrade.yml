@@ -1,0 +1,8 @@
+mirage_upgrade_menu:
+  texture: mirageitemupgrade/menu_upgrade
+  ascent: 13
+  height: 256
+mirage_list_menu:
+  texture: mirageitemupgrade/menu_list
+  ascent: 13
+  height: 256

@@ -1,6 +1,9 @@
 package org.github.sawervatoryy.mirageItemUpgrade.repository;
 
+import org.github.sawervatoryy.mirageItemUpgrade.config.PluginSettings;
+import org.github.sawervatoryy.mirageItemUpgrade.model.PaymentMode;
 import org.github.sawervatoryy.mirageItemUpgrade.model.UpgradeRecipe;
+import org.github.sawervatoryy.mirageItemUpgrade.service.DefaultRecipes;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -30,6 +33,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
 public final class RecipeRepository {
 
@@ -38,6 +42,7 @@ public final class RecipeRepository {
 
     private final ComponentLogger log;
     private final Path file;
+    private final Supplier<PluginSettings> settings;
     private final ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
     private final ReentrantLock fileLock = new ReentrantLock();
     private final Set<CompletableFuture<?>> pending = ConcurrentHashMap.newKeySet();
@@ -45,9 +50,10 @@ public final class RecipeRepository {
     private final AtomicInteger counter = new AtomicInteger();
     private final AtomicBoolean loaded = new AtomicBoolean();
 
-    public RecipeRepository(JavaPlugin plugin) {
+    public RecipeRepository(JavaPlugin plugin, Supplier<PluginSettings> settings) {
         this.log = plugin.getComponentLogger();
         this.file = plugin.getDataFolder().toPath().resolve("recipes.yml");
+        this.settings = settings;
     }
 
     public boolean isLoaded() {
@@ -55,7 +61,14 @@ public final class RecipeRepository {
     }
 
     public CompletableFuture<Void> load() {
-        return track(CompletableFuture.runAsync(this::readFile, io));
+        return track(CompletableFuture.runAsync(() -> {
+            boolean firstRun = readFile();
+            if (firstRun && settings.get().defaultRecipes().enabled()) {
+                int added = importMissing(DefaultRecipes.build(settings.get()));
+                log.info("Созданы рецепты по умолчанию: {}", added);
+            }
+            loaded.set(true);
+        }, io));
     }
 
     public List<UpgradeRecipe> sorted() {
@@ -98,6 +111,24 @@ public final class RecipeRepository {
         }
     }
 
+    public int importMissing(List<UpgradeRecipe> templates) {
+        int added = 0;
+        for (UpgradeRecipe template : templates) {
+            ItemStack input = template.input();
+            boolean exists = recipes.values().stream().anyMatch(recipe -> recipe.accepts(input));
+            if (exists) {
+                continue;
+            }
+            UpgradeRecipe recipe = template.withId(nextId());
+            recipes.put(recipe.id(), recipe);
+            added++;
+        }
+        if (added > 0) {
+            saveAsync();
+        }
+        return added;
+    }
+
     public void close() {
         try {
             CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new)).get(10, TimeUnit.SECONDS);
@@ -124,11 +155,12 @@ public final class RecipeRepository {
         return future;
     }
 
-    private void readFile() {
+    private boolean readFile() {
         fileLock.lock();
         try {
+            boolean firstRun = !Files.exists(file);
             Map<String, UpgradeRecipe> read = new HashMap<>();
-            if (Files.exists(file)) {
+            if (!firstRun) {
                 YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
                 ConfigurationSection root = yaml.getConfigurationSection("recipes");
                 if (root != null) {
@@ -148,7 +180,7 @@ public final class RecipeRepository {
             recipes.keySet().retainAll(read.keySet());
             recipes.putAll(read);
             counter.set(read.keySet().stream().mapToInt(RecipeRepository::numericId).max().orElse(0));
-            loaded.set(true);
+            return firstRun;
         } finally {
             fileLock.unlock();
         }
@@ -168,6 +200,7 @@ public final class RecipeRepository {
                 yaml.set(path + ".bonus-per-extra", recipe.bonusPerExtra());
                 yaml.set(path + ".lose-on-fail", recipe.loseOnFail());
                 yaml.set(path + ".strict", recipe.strict());
+                yaml.set(path + ".payment", recipe.payment().name());
             }
             Files.createDirectories(file.getParent());
             Path temp = file.resolveSibling("recipes.yml.tmp");
@@ -189,7 +222,8 @@ public final class RecipeRepository {
                 section.getDouble("chance"),
                 section.getDouble("bonus-per-extra"),
                 section.getBoolean("lose-on-fail", true),
-                section.getBoolean("strict", true));
+                section.getBoolean("strict", true),
+                PaymentMode.parse(section.getString("payment"), PaymentMode.BOTH));
     }
 
     private static String encode(ItemStack stack) {

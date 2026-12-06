@@ -4,6 +4,11 @@ word:
   enabled: "<green>Да</green>"
   disabled: "<red>Нет</red>"
 
+payment:
+  both: "<gold>Монетки</gold> <gray>+</gray> <aqua>ферменты</aqua>"
+  coins: "<gold>Только монетки</gold>"
+  enzymes: "<aqua>Только ферменты</aqua>"
+
 command:
   description: "Меню улучшения предметов"
   player-only: "<prefix> <red>Эта команда доступна только игрокам."
@@ -11,6 +16,7 @@ command:
   reloaded: "<prefix> <green>Конфигурация, сообщения и рецепты перезагружены."
   reload-failed: "<prefix> <red>Не удалось перезагрузить рецепты, подробности в консоли."
   no-players: "<prefix> <red>Игроки не найдены."
+  defaults-added: "<prefix> <green>Добавлено рецептов по умолчанию: <white><count></white>."
   enzymes-given: "<prefix> <green>Выдано <white><amount></white> ферментов улучшения игроку <white><player></white>."
   enzymes-received: "<prefix> <green>Вы получили <white><amount></white> ферментов улучшения."
 
@@ -35,6 +41,7 @@ enzyme:
 menu:
   upgrade:
     title: "<dark_gray>Улучшение предметов"
+    title-pack: "<white><shift:-8><glyph:mirage_upgrade_menu>"
     confirm-name: "<green><bold>Улучшить"
     confirm-lore:
       - "<gray>Нажмите, чтобы попытаться"
@@ -52,45 +59,65 @@ menu:
       - "<gray>Добавьте до <white>5</white> таких же предметов,"
       - "<gray>чтобы повысить шанс успеха"
     info-name: "<yellow>Информация об улучшении"
-    info-lore:
+    info-top:
       - ""
+      - "<gray>Оплата: <payment>"
+    info-cost-coins:
       - "<gray>Цена: <gold><coins></gold>"
+    info-cost-enzymes:
       - "<gray>Ферменты улучшения: <aqua><enzymes></aqua>"
+    info-cost-free:
+      - "<gray>Цена: <green>бесплатно</green>"
+    info-chance:
       - ""
       - "<gray>Базовый шанс: <white><base-chance>%</white>"
       - "<gray>Доп. предметы: <white><extras></white><dark_gray>/</dark_gray><white><max-extras></white> <dark_gray>(+<bonus>% за каждый)</dark_gray>"
       - "<gray>Итоговый шанс: <green><chance>%</green>"
       - "<gray>Потеря при неудаче: <lose>"
+    info-perm-bonus:
+      - "<gray>Бонус привилегии: <light_purple>+<perm-bonus>%</light_purple>"
   list:
     title: "<dark_gray>Рецепты улучшений <gray>(<page>/<pages>)"
+    title-pack: "<white><shift:-8><glyph:mirage_list_menu>"
     prev-name: "<yellow>Предыдущая страница"
     next-name: "<yellow>Следующая страница"
     close-name: "<red>Закрыть"
     create-name: "<green><bold>Создать рецепт"
     create-lore:
       - "<gray>Откроет редактор нового рецепта"
+    hand-name: "<aqua><bold>Создать из предмета в руке"
+    hand-lore:
+      - "<gray>Предмет из основной руки станет"
+      - "<gray>исходным предметом нового рецепта"
     recipe-lore:
       - "<dark_gray>ID: <id>"
       - ""
       - "<gray>Результат: <white><result></white> <dark_gray>x<amount>"
-      - "<gray>Цена: <gold><coins></gold>"
-      - "<gray>Ферменты: <aqua><enzymes></aqua>"
+      - "<gray>Оплата: <payment>"
+      - "<gray>Монетки: <gold><coins></gold> <dark_gray>| <gray>Ферменты: <aqua><enzymes></aqua>"
       - "<gray>Шанс: <white><chance>%</white> <dark_gray>(+<bonus>% за доп. предмет)"
       - "<gray>Потеря при неудаче: <lose>"
       - "<gray>Строгое сравнение: <strict>"
       - ""
       - "<yellow>ЛКМ <gray>— редактировать"
+      - "<yellow>Q <gray>— дублировать"
       - "<red>Shift + ПКМ <gray>— удалить"
   editor:
     title-new: "<dark_gray>Новый рецепт"
+    title-new-pack: "<white><shift:-8><glyph:mirage_list_menu>"
     title-edit: "<dark_gray>Рецепт <id>"
+    title-edit-pack: "<white><shift:-8><glyph:mirage_list_menu>"
     input-label-name: "<yellow>Исходный предмет"
     input-label-lore:
-      - "<gray>Возьмите предмет курсором и нажмите"
+      - "<yellow>ЛКМ по этому значку <gray>— взять предмет из руки"
+      - ""
+      - "<gray>Либо возьмите предмет курсором и нажмите"
       - "<gray>на слот ниже, либо Shift + клик по предмету"
       - "<gray>в своём инвентаре. Пустой клик очищает слот"
     result-label-name: "<yellow>Результат улучшения"
     result-label-lore:
+      - "<yellow>ЛКМ по этому значку <gray>— взять предмет из руки"
+      - ""
       - "<gray>Количество результата равно размеру"
       - "<gray>стака, который вы положили"
     input-empty-name: "<gray>Исходный предмет не выбран"
@@ -99,7 +126,10 @@ menu:
     result-empty-name: "<gray>Результат не выбран"
     result-empty-lore:
       - "<dark_gray>Нажмите с предметом на курсоре"
-    arrow-name: "<gray>→"
+    arrow-name: "<gray>→ <yellow>Поменять местами"
+    arrow-lore:
+      - "<gray>Нажмите, чтобы поменять местами"
+      - "<gray>исходный предмет и результат"
     coins-name: "<gold>Цена в монетках"
     coins-lore:
       - "<gray>Текущее значение: <white><value></white>"
@@ -114,6 +144,9 @@ menu:
       - "<yellow>ЛКМ <gray>— <green>+<step></green>"
       - "<yellow>ПКМ <gray>— <red>-<step></red>"
       - "<yellow>Shift <gray>— в <white><multiplier></white> раз больше"
+    unused-lore:
+      - ""
+      - "<red>Не используется при выбранном способе оплаты"
     chance-name: "<green>Базовый шанс успеха"
     chance-lore:
       - "<gray>Текущее значение: <white><value>%</white>"
@@ -140,17 +173,29 @@ menu:
       - "<dark_gray>Нет — сравнивается только материал"
       - ""
       - "<yellow>Нажмите, чтобы переключить"
+    payment-name: "<gold>Способ оплаты"
+    payment-lore:
+      - "<gray>Сейчас: <payment>"
+      - ""
+      - "<yellow>Нажмите, чтобы переключить:"
+      - "<gray>монетки и ферменты, только монетки,"
+      - "<gray>только ферменты"
     save-name: "<green><bold>Сохранить рецепт"
     save-lore:
       - "<gray>Нужны исходный предмет и результат"
     back-name: "<yellow>Назад к списку"
     back-lore:
       - "<gray>Несохранённые изменения будут потеряны"
+    duplicate-name: "<aqua>Дублировать рецепт"
+    duplicate-lore:
+      - "<gray>Откроет копию рецепта как новый,"
+      - "<gray>её нужно будет сохранить"
     delete-name: "<red><bold>Удалить рецепт"
     delete-lore:
       - "<gray>Рецепт будет удалён безвозвратно"
 
 editor:
   incomplete: "<prefix> <red>Выберите исходный предмет и результат улучшения."
+  hand-empty: "<prefix> <red>Возьмите предмет в основную руку."
   saved: "<prefix> <green>Рецепт <white><id></white> сохранён."
   deleted: "<prefix> <yellow>Рецепт <white><id></white> удалён."

@@ -3,7 +3,9 @@ package org.github.sawervatoryy.mirageItemUpgrade.service;
 import org.github.sawervatoryy.mirageItemUpgrade.config.Lang;
 import org.github.sawervatoryy.mirageItemUpgrade.config.PluginSettings;
 import org.github.sawervatoryy.mirageItemUpgrade.gui.GuiItems;
+import org.github.sawervatoryy.mirageItemUpgrade.gui.Icons;
 import org.github.sawervatoryy.mirageItemUpgrade.util.ItemMatcher;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -18,15 +20,18 @@ public final class EnzymeService {
     private final NamespacedKey key;
     private final Supplier<PluginSettings> settings;
     private final Lang lang;
+    private final Icons icons;
 
-    public EnzymeService(JavaPlugin plugin, Supplier<PluginSettings> settings, Lang lang) {
+    public EnzymeService(JavaPlugin plugin, Supplier<PluginSettings> settings, Lang lang, Icons icons) {
         this.key = new NamespacedKey(plugin, "upgrade_enzyme");
         this.settings = settings;
         this.lang = lang;
+        this.icons = icons;
     }
 
     public ItemStack create(int amount) {
-        ItemStack stack = new ItemStack(settings.get().enzymes().material(), amount);
+        ItemStack stack = icons.fromSpec(settings.get().enzymes().item(), Material.PRISMARINE_SHARD);
+        stack.setAmount(amount);
         boolean glow = settings.get().enzymes().glow();
         stack.editMeta(meta -> {
             meta.displayName(GuiItems.noItalic(lang.get("enzyme.name")));

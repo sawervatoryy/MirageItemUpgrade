@@ -3,6 +3,7 @@ package org.github.sawervatoryy.mirageItemUpgrade.command;
 import org.github.sawervatoryy.mirageItemUpgrade.MirageItemUpgrade;
 import org.github.sawervatoryy.mirageItemUpgrade.config.Lang;
 import org.github.sawervatoryy.mirageItemUpgrade.gui.MenuManager;
+import org.github.sawervatoryy.mirageItemUpgrade.service.DefaultRecipes;
 import org.github.sawervatoryy.mirageItemUpgrade.service.EnzymeService;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -47,6 +48,9 @@ public final class UpgradeCommand {
                 .then(Commands.literal("reload")
                         .requires(source -> source.getSender().hasPermission(ADMIN_PERMISSION))
                         .executes(this::reload))
+                .then(Commands.literal("defaults")
+                        .requires(source -> source.getSender().hasPermission(ADMIN_PERMISSION))
+                        .executes(this::addDefaults))
                 .then(Commands.literal("enzymes")
                         .requires(source -> source.getSender().hasPermission(ADMIN_PERMISSION))
                         .then(Commands.argument("player", ArgumentTypes.player())
@@ -88,6 +92,17 @@ public final class UpgradeCommand {
         plugin.reload().whenComplete((result, error) ->
                 Bukkit.getGlobalRegionScheduler().run(plugin,
                         task -> lang.send(sender, error == null ? "command.reloaded" : "command.reload-failed")));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int addDefaults(CommandContext<CommandSourceStack> context) {
+        CommandSender sender = context.getSource().getSender();
+        if (!plugin.recipes().isLoaded()) {
+            lang.send(sender, "command.loading");
+            return 0;
+        }
+        int added = plugin.recipes().importMissing(DefaultRecipes.build(plugin.settings()));
+        lang.send(sender, "command.defaults-added", Placeholder.unparsed("count", String.valueOf(added)));
         return Command.SINGLE_SUCCESS;
     }
 

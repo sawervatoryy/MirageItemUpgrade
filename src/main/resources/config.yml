@@ -1,4 +1,4 @@
-# MirageItemUpgrade | Авторы: sawervatoryy, ivivvl | MirageStudio: https://discord.gg/ttBpCuWUW2
+# MirageItemUpgrade v0.1.1 | Авторы: sawervatoryy, ivivvl | MirageStudio: https://discord.gg/ttBpCuWUW2
 
 # Расположение слотов в меню /upgrade (размер меню 54 слота, нумерация с 0)
 menu:
@@ -17,10 +17,60 @@ menu:
   # Материал заполнителя
   filler: BLACK_STAINED_GLASS_PANE
 
-# Ферменты улучшения — предмет, который списывается из инвентаря игрока
+# Ферменты улучшения — предмет, который списывается из инвентаря игрока.
+# item: материал (например PRISMARINE_SHARD) или предмет Oraxen в виде oraxen:<id>
 enzymes:
-  material: PRISMARINE_SHARD
+  item: PRISMARINE_SHARD
   glow: true
+
+# Анимация улучшения: пока она идёт, меню заблокировано. Если игрок закроет меню во время анимации,
+# попытка отменяется и ничего не списывается
+animation:
+  enabled: true
+  # Длительность анимации в тиках (20 тиков = 1 секунда)
+  duration-ticks: 40
+  # Как часто меняется кадр, в тиках
+  interval-ticks: 2
+  # Предметы, по которым «бежит» волна в заполнителе меню: материал или oraxen:<id>.
+  # С ресурспаком, где фон нарисован глифом, лучше отключить анимацию или указать здесь прозрачные предметы
+  panes:
+    - RED_STAINED_GLASS_PANE
+    - ORANGE_STAINED_GLASS_PANE
+    - YELLOW_STAINED_GLASS_PANE
+    - LIME_STAINED_GLASS_PANE
+    - CYAN_STAINED_GLASS_PANE
+    - LIGHT_BLUE_STAINED_GLASS_PANE
+    - PURPLE_STAINED_GLASS_PANE
+    - MAGENTA_STAINED_GLASS_PANE
+
+# Кастомный ресурспак (Oraxen).
+# enabled: true — заголовки меню берутся из ключей menu.*.title-pack в lang.yml, где стоят теги Oraxen
+#   вида <shift:-8><glyph:имя_глифа>. Oraxen превращает их в картинку фона меню.
+# icons — замена предметов интерфейса. Значение: материал или oraxen:<id>. Пусто — стандартный предмет.
+#   Ключ filler — заполнитель меню (обычно прозрачный предмет Oraxen).
+#   Остальные ключи — имя кнопки из lang.yml без «menu.» и «-name», например upgrade.confirm
+#   (список ключей в README).
+# Готовые файлы для Oraxen лежат в папке oraxen-example проекта
+resource-pack:
+  enabled: false
+  icons:
+    filler: ""
+    upgrade:
+      confirm: ""
+      close: ""
+    # Пример:
+    #   filler: "oraxen:mirage_filler"
+    #   upgrade:
+    #     confirm: "oraxen:mirage_confirm"
+    #     close: "oraxen:mirage_close"
+
+# Бонус к шансу улучшения по праву.
+# Право вида <prefix><число> даёт +число% к шансу, например mirageitemupgrade.bonus.10 даёт +10%.
+# Если у игрока несколько таких прав, берётся наибольшее
+bonus:
+  permission-prefix: "mirageitemupgrade.bonus."
+  # Максимальный бонус в процентах
+  max: 50
 
 # Шаг изменения значений в редакторе рецептов.
 # ЛКМ — прибавить шаг, ПКМ — отнять шаг, Shift — шаг умножается на shift-multiplier
@@ -37,6 +87,8 @@ recipe-defaults:
   coins: 1000
   # Цена в ферментах улучшения
   enzymes: 5
+  # Способ оплаты: BOTH — монетки и ферменты, COINS — только монетки, ENZYMES — только ферменты
+  payment: BOTH
   # Базовый шанс успеха в процентах
   chance: 50
   # Прибавка к шансу за каждый дополнительный одинаковый предмет, в процентах
@@ -45,6 +97,19 @@ recipe-defaults:
   lose-on-fail: true
   # Строгое сравнение предмета (название, лор, зачарования). false — сравнивается только материал
   strict: true
+
+# Рецепты по умолчанию для ванильных предметов.
+# Создаются один раз при первом запуске (пока нет recipes.yml) и по команде /upgrade defaults.
+# Цепочки: деревянные → каменные → железные → алмазные → незеритовые инструменты и
+# кожаная → кольчужная → железная → алмазная → незеритовая броня.
+# Списки содержат значения для 4 шагов цепочки по порядку. Рецепты строгие: принимаются только
+# предметы без зачарований и особых названий, поэтому улучшение не уничтожит ценные вещи
+default-recipes:
+  enabled: true
+  payment: BOTH
+  coins: [500, 1500, 5000, 15000]
+  enzymes: [1, 3, 8, 20]
+  chance: [70, 55, 40, 25]
 
 # Звуки: ключ звука Minecraft, громкость, высота
 sounds:
@@ -64,3 +129,7 @@ sounds:
     sound: ui.button.click
     volume: 0.7
     pitch: 1.2
+  tick:
+    sound: block.note_block.hat
+    volume: 0.6
+    pitch: 1.4

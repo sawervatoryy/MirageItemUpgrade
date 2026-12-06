@@ -19,7 +19,12 @@ public final class GuiItems {
     }
 
     public static ItemStack of(Material material, Component name, List<Component> lore) {
-        ItemStack stack = new ItemStack(material);
+        return of(new ItemStack(material), name, lore);
+    }
+
+    public static ItemStack of(ItemStack base, Component name, List<Component> lore) {
+        ItemStack stack = base.clone();
+        stack.setAmount(1);
         stack.editMeta(meta -> {
             meta.displayName(noItalic(name));
             if (!lore.isEmpty()) {
@@ -30,8 +35,9 @@ public final class GuiItems {
         return stack;
     }
 
-    public static ItemStack filler(Material material) {
-        ItemStack stack = new ItemStack(material);
+    public static ItemStack blank(ItemStack base) {
+        ItemStack stack = base.clone();
+        stack.setAmount(1);
         stack.editMeta(meta -> {
             meta.displayName(Component.text(" "));
             meta.setHideTooltip(true);

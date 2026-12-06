@@ -14,6 +14,7 @@ public final class RecipeDraft {
     public double bonusPerExtra;
     public boolean loseOnFail;
     public boolean strict;
+    public PaymentMode payment = PaymentMode.BOTH;
 
     public static RecipeDraft fresh(PluginSettings.Defaults defaults) {
         RecipeDraft draft = new RecipeDraft();
@@ -23,6 +24,7 @@ public final class RecipeDraft {
         draft.bonusPerExtra = defaults.bonusPerExtra();
         draft.loseOnFail = defaults.loseOnFail();
         draft.strict = defaults.strict();
+        draft.payment = defaults.payment();
         return draft;
     }
 
@@ -37,7 +39,22 @@ public final class RecipeDraft {
         draft.bonusPerExtra = recipe.bonusPerExtra();
         draft.loseOnFail = recipe.loseOnFail();
         draft.strict = recipe.strict();
+        draft.payment = recipe.payment();
         return draft;
+    }
+
+    public RecipeDraft duplicate() {
+        RecipeDraft copy = new RecipeDraft();
+        copy.input = input == null ? null : input.clone();
+        copy.result = result == null ? null : result.clone();
+        copy.coins = coins;
+        copy.enzymes = enzymes;
+        copy.chance = chance;
+        copy.bonusPerExtra = bonusPerExtra;
+        copy.loseOnFail = loseOnFail;
+        copy.strict = strict;
+        copy.payment = payment;
+        return copy;
     }
 
     public boolean isComplete() {
@@ -45,6 +62,6 @@ public final class RecipeDraft {
     }
 
     public UpgradeRecipe toRecipe(String recipeId) {
-        return new UpgradeRecipe(recipeId, input, result, coins, enzymes, chance, bonusPerExtra, loseOnFail, strict);
+        return new UpgradeRecipe(recipeId, input, result, coins, enzymes, chance, bonusPerExtra, loseOnFail, strict, payment);
     }
 }

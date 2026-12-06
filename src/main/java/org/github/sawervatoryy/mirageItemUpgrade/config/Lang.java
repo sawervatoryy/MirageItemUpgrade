@@ -1,5 +1,6 @@
 package org.github.sawervatoryy.mirageItemUpgrade.config;
 
+import org.github.sawervatoryy.mirageItemUpgrade.util.Colors;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -80,6 +81,6 @@ public final class Lang {
                 .resolver(Placeholder.parsed("prefix", yaml.getString("prefix", "")))
                 .resolvers(resolvers)
                 .build();
-        return mini.deserialize(processed, all);
+        return mini.deserialize(Colors.toMiniMessage(processed), all);
     }
 }
